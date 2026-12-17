@@ -1,0 +1,504 @@
+{
+  "info": {
+    "name": "Bab 1 - REST API Mahasiswa",
+    "description": "Postman Collection untuk praktikum Bab 1 HTTP dan REST API (Integrasi Sistem Informasi)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "mahasiswa_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Correlation ID - GET Daftar Mahasiswa",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('X-Correlation-ID header echoed back', () => {",
+              "    pm.response.to.have.header('X-Correlation-ID', 'kelompok-01-uji-01');",
+              "});",
+              "pm.test('Response has success and meta', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json).to.have.property('data');",
+              "    pm.expect(json).to.have.property('meta');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "X-Correlation-ID", "value": "kelompok-01-uji-01" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"]
+        }
+      }
+    },
+    {
+      "name": "02. POST Tanpa Idempotency-Key (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Response indicates missing Idempotency-Key', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(false);",
+              "    pm.expect(json.data).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nim\": \"230001\",\n  \"nama\": \"Ayu Lestari\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"]
+        }
+      }
+    },
+    {
+      "name": "03. POST dengan Idempotency-Key Valid (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Idempotency-Replayed is false', () => {",
+              "    pm.response.to.have.header('Idempotency-Replayed', 'false');",
+              "});",
+              "pm.test('Response contains created mahasiswa and saves mahasiswa_id', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json.data).to.have.property('id');",
+              "    pm.expect(json.data.nim).to.eql('230001');",
+              "    pm.collectionVariables.set('mahasiswa_id', String(json.data.id));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "mhs-230001-v1" },
+          { "key": "X-Correlation-ID", "value": "kelompok-01-uji-02" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nim\": \"230001\",\n  \"nama\": \"Ayu Lestari\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"]
+        }
+      }
+    },
+    {
+      "name": "04. Ulangi POST Key & Payload Sama (201 Replay)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 on replay', () => pm.response.to.have.status(201));",
+              "pm.test('Idempotency-Replayed is true', () => {",
+              "    pm.response.to.have.header('Idempotency-Replayed', 'true');",
+              "});",
+              "pm.test('Response body matches created resource', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json.data.nim).to.eql('230001');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "mhs-230001-v1" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nim\": \"230001\",\n  \"nama\": \"Ayu Lestari\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"]
+        }
+      }
+    },
+    {
+      "name": "05. Ulangi POST Key Sama, Payload Berbeda (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 409 Conflict', () => pm.response.to.have.status(409));",
+              "pm.test('Response rejects payload mismatch', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(false);",
+              "    pm.expect(json.data).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "mhs-230001-v1" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nim\": \"230001\",\n  \"nama\": \"Ayu Lestari Berbeda\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"]
+        }
+      }
+    },
+    {
+      "name": "06. POST Data Tidak Valid (422)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 422 Unprocessable Content', () => pm.response.to.have.status(422));",
+              "pm.test('Validation errors contain nim and angkatan', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.have.property('errors');",
+              "    pm.expect(json.errors).to.have.property('nim');",
+              "    pm.expect(json.errors).to.have.property('angkatan');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "mhs-invalid-01" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nim\": \"\",\n  \"nama\": \"Budi\",\n  \"angkatan\": 1999,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"]
+        }
+      }
+    },
+    {
+      "name": "07. GET Pagination (?per_page=2&page=1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Pagination meta and item count are valid', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json.meta.per_page).to.eql(2);",
+              "    pm.expect(json.meta.current_page).to.eql(1);",
+              "    pm.expect(json.data.length).to.be.at.most(2);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa?per_page=2&page=1",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"],
+          "query": [
+            { "key": "per_page", "value": "2" },
+            { "key": "page", "value": "1" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "08. GET Filter Angkatan (?angkatan=2023)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('All returned items have angkatan 2023', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    json.data.forEach(item => pm.expect(item.angkatan).to.eql(2023));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa?angkatan=2023",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"],
+          "query": [
+            { "key": "angkatan", "value": "2023" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "09. GET Filter Jurusan (?jurusan=Teknologi Informasi)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('All returned items have jurusan Teknologi Informasi', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    json.data.forEach(item => pm.expect(item.jurusan).to.eql('Teknologi Informasi'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa?jurusan=Teknologi%20Informasi",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"],
+          "query": [
+            { "key": "jurusan", "value": "Teknologi Informasi" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. GET Search (?search=Ayu)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Search returns matching mahasiswa', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json.data.length).to.be.at.least(1);",
+              "    pm.expect(json.data.some(i => i.nama.includes('Ayu') || i.nim.includes('Ayu'))).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa?search=Ayu",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa"],
+          "query": [
+            { "key": "search", "value": "Ayu" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "11. GET Detail Mahasiswa (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Detail response has data.id', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json.data).to.have.property('id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa/{{mahasiswa_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa", "{{mahasiswa_id}}"]
+        }
+      }
+    },
+    {
+      "name": "12. PATCH Ubah Jurusan (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Jurusan updated to Sistem Informasi', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json.data.jurusan).to.eql('Sistem Informasi');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jurusan\": \"Sistem Informasi\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa/{{mahasiswa_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa", "{{mahasiswa_id}}"]
+        }
+      }
+    },
+    {
+      "name": "13. DELETE Mahasiswa (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Delete returns data null', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.success).to.eql(true);",
+              "    pm.expect(json.data).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa/{{mahasiswa_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa", "{{mahasiswa_id}}"]
+        }
+      }
+    },
+    {
+      "name": "14. GET Detail Tidak Ditemukan (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Content-Type is JSON', () => {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{base_url}}/api/v1/mahasiswa/9999",
+          "host": ["{{base_url}}"],
+          "path": ["api", "v1", "mahasiswa", "9999"]
+        }
+      }
+    }
+  ]
+}
