@@ -1,0 +1,441 @@
+{
+  "info": {
+    "name": "Bab 2 - GraphQL Mahasiswa",
+    "description": "Postman Collection untuk praktikum Bab 2 GraphQL (Integrasi Sistem Informasi) menggunakan nuwave/lighthouse di endpoint /graphql.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "created_mahasiswa_id",
+      "value": "2",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Query Daftar Mahasiswa (Seluruh Field & Pagination)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response contains all fields and paginatorInfo', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    pm.expect(json.data.mahasiswas).to.have.property('data');",
+              "    pm.expect(json.data.mahasiswas).to.have.property('paginatorInfo');",
+              "    const first = json.data.mahasiswas.data[0];",
+              "    pm.expect(first).to.have.all.keys('id', 'nim', 'nama', 'angkatan', 'jurusan');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query DaftarMahasiswa {\n  mahasiswas(first: 5, page: 1) {\n    data {\n      id\n      nim\n      nama\n      angkatan\n      jurusan\n    }\n    paginatorInfo {\n      currentPage\n      lastPage\n      total\n    }\n  }\n}",
+            "variables": "{}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "02. Query Daftar Nama Mahasiswa (Selection Set Ringkas)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response only contains nim and nama', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    const first = json.data.mahasiswas.data[0];",
+              "    pm.expect(first).to.have.all.keys('nim', 'nama');",
+              "    pm.expect(first).to.not.have.property('angkatan');",
+              "    pm.expect(first).to.not.have.property('jurusan');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query DaftarNamaMahasiswa {\n  mahasiswas(first: 5) {\n    data {\n      nim\n      nama\n    }\n  }\n}",
+            "variables": "{}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "03. Query Filter Angkatan 2023",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('All returned mahasiswa are angkatan 2023', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    const rows = json.data.mahasiswas.data;",
+              "    pm.expect(rows.length).to.be.above(0);",
+              "    rows.forEach(r => pm.expect(r.angkatan).to.eql(2023));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query MahasiswaAngkatan2023 {\n  mahasiswas(angkatan: 2023, first: 10) {\n    data {\n      nim\n      nama\n      angkatan\n      jurusan\n    }\n    paginatorInfo { total }\n  }\n}",
+            "variables": "{}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "04. Query Filter Jurusan Teknologi Informasi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response contains filtered jurusan records', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    pm.expect(json.data.mahasiswas.data.length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query MahasiswaTeknologiInformasi {\n  mahasiswas(jurusan: \"Teknologi Informasi\", first: 10) {\n    data { nim nama angkatan }\n  }\n}",
+            "variables": "{}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "05. Query Detail Mahasiswa dengan Variable",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Detail mahasiswa returned for ID 1', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    pm.expect(json.data.mahasiswa).to.not.eql(null);",
+              "    pm.expect(json.data.mahasiswa.id).to.eql('1');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query DetailMahasiswa($id: ID!) {\n  mahasiswa(id: $id) {\n    id\n    nim\n    nama\n    angkatan\n    jurusan\n  }\n}",
+            "variables": "{ \"id\": 1 }"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "06. Mutation Tambah Mahasiswa (createMahasiswa)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mahasiswa created and ID saved', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    pm.expect(json.data.createMahasiswa.nim).to.eql('230002');",
+              "    pm.collectionVariables.set('created_mahasiswa_id', String(json.data.createMahasiswa.id));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation TambahMahasiswa($input: CreateMahasiswaInput!) {\n  createMahasiswa(input: $input) {\n    id\n    nim\n    nama\n    angkatan\n    jurusan\n  }\n}",
+            "variables": "{\n  \"input\": {\n    \"nim\": \"230002\",\n    \"nama\": \"Made Pratama\",\n    \"angkatan\": 2023,\n    \"jurusan\": \"Teknologi Informasi\"\n  }\n}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "07. Mutation Ubah Mahasiswa (updateMahasiswa)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mahasiswa updated successfully', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    pm.expect(json.data.updateMahasiswa.nama).to.eql('Made Pratama Wijaya');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation UbahMahasiswa($input: UpdateMahasiswaInput!) {\n  updateMahasiswa(input: $input) {\n    id\n    nim\n    nama\n    jurusan\n  }\n}",
+            "variables": "{\n  \"input\": {\n    \"id\": \"{{created_mahasiswa_id}}\",\n    \"nama\": \"Made Pratama Wijaya\",\n    \"jurusan\": \"Teknologi Informasi\"\n  }\n}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "08. Mutation Hapus Mahasiswa (deleteMahasiswa)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Mahasiswa deleted successfully', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    pm.expect(json.data.deleteMahasiswa.nim).to.eql('230002');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation HapusMahasiswa($id: ID!) {\n  deleteMahasiswa(id: $id) {\n    id\n    nim\n    nama\n  }\n}",
+            "variables": "{ \"id\": \"{{created_mahasiswa_id}}\" }"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "09. Validation Error - NIM Ganda (unique)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Validation error returned for duplicate NIM', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.have.property('errors');",
+              "    const validation = json.errors[0].extensions.validation;",
+              "    pm.expect(validation).to.have.property('input.nim');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation TambahMahasiswa($input: CreateMahasiswaInput!) {\n  createMahasiswa(input: $input) {\n    id\n    nim\n    nama\n    angkatan\n    jurusan\n  }\n}",
+            "variables": "{\n  \"input\": {\n    \"nim\": \"230001\",\n    \"nama\": \"Mahasiswa Duplikat\",\n    \"angkatan\": 2023,\n    \"jurusan\": \"Teknologi Informasi\"\n  }\n}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "10. Validation Error - Nama Terlalu Panjang (max 100)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Validation error returned for nama > 100 chars', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.have.property('errors');",
+              "    const validation = json.errors[0].extensions.validation;",
+              "    pm.expect(validation).to.have.property('input.nama');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation TambahMahasiswa($input: CreateMahasiswaInput!) {\n  createMahasiswa(input: $input) {\n    id\n    nim\n    nama\n    angkatan\n    jurusan\n  }\n}",
+            "variables": "{\n  \"input\": {\n    \"nim\": \"230099\",\n    \"nama\": \"Putu Ayu Made Komang Ketut Wayan Nyoman Budi Santoso Wijaya Kusuma Pratama Lestari Sari Dewi Putra Pertama\",\n    \"angkatan\": 2023,\n    \"jurusan\": \"Teknologi Informasi\"\n  }\n}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    },
+    {
+      "name": "11. Validation Error - Angkatan Tidak Logis (min 2000)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Validation error returned for angkatan < 2000', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.have.property('errors');",
+              "    const validation = json.errors[0].extensions.validation;",
+              "    pm.expect(validation).to.have.property('input.angkatan');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "mutation TambahMahasiswa($input: CreateMahasiswaInput!) {\n  createMahasiswa(input: $input) {\n    id\n    nim\n    nama\n    angkatan\n    jurusan\n  }\n}",
+            "variables": "{\n  \"input\": {\n    \"nim\": \"230098\",\n    \"nama\": \"Angkatan Lama\",\n    \"angkatan\": 1999,\n    \"jurusan\": \"Teknologi Informasi\"\n  }\n}"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    }
+  ]
+}
