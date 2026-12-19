@@ -4,6 +4,24 @@ type Mahasiswa {
     nama: String!
     angkatan: Int!
     jurusan: String!
+    memberships: [Membership!]! @hasMany
+}
+
+type MembershipPlan {
+    id: ID!
+    nama: String!
+    harga: Int!
+    durasi_hari: Int!
+}
+
+type Membership {
+    id: ID!
+    status: String!
+    start_date: String
+    end_date: String
+    order_id: String
+    mahasiswa: Mahasiswa! @belongsTo
+    plan: MembershipPlan! @belongsTo(relation: "plan")
 }
 
 type Query {
@@ -17,6 +35,15 @@ type Query {
 
     mahasiswa(id: ID! @eq): Mahasiswa
         @find(model: "App\\Models\\Mahasiswa")
+
+    membershipPlans: [MembershipPlan!]!
+        @all(model: "App\\Models\\MembershipPlan")
+
+    memberships(status: String @eq): [Membership!]!
+        @all(model: "App\\Models\\Membership")
+
+    membership(id: ID! @eq): Membership
+        @find(model: "App\\Models\\Membership")
 }
 
 input CreateMahasiswaInput {

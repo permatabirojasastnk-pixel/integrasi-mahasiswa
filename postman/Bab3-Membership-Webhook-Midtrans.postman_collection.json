@@ -1,0 +1,375 @@
+{
+  "info": {
+    "name": "Bab 3 - Membership & Webhook Midtrans",
+    "description": "Postman Collection untuk praktikum Bab 3 Webhook Midtrans Sandbox dan Membership (Integrasi Sistem Informasi). Tidak menyimpan MIDTRANS_SERVER_KEY; signature dihitung dari environment lokal saat pengujian.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000", "type": "string" },
+    { "key": "membership_id", "value": "1", "type": "string" },
+    { "key": "order_id", "value": "", "type": "string" },
+    { "key": "webhook_signature_valid", "value": "", "type": "string" },
+    { "key": "webhook_signature_unknown", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01. GET Daftar Mahasiswa (/api/mahasiswa)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns array of mahasiswa', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.be.an('array').that.is.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/mahasiswa",
+          "host": ["{{base_url}}"],
+          "path": ["api", "mahasiswa"]
+        }
+      }
+    },
+    {
+      "name": "02. GET Daftar Membership Plans (/api/membership-plans)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns Basic and Premium plans', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.be.an('array').with.lengthOf.at.least(2);",
+              "    pm.expect(json.map(p => p.nama)).to.include.members(['Basic', 'Premium']);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/membership-plans",
+          "host": ["{{base_url}}"],
+          "path": ["api", "membership-plans"]
+        }
+      }
+    },
+    {
+      "name": "03. POST Buat Membership Baru (status pending)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "pm.test('New membership has pending status and saves membership_id', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('pending');",
+              "    pm.expect(json.plan.harga).to.eql(20000);",
+              "    pm.collectionVariables.set('membership_id', String(json.id));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"mahasiswa_id\": 1,\n  \"membership_plan_id\": 2\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/memberships",
+          "host": ["{{base_url}}"],
+          "path": ["api", "memberships"]
+        }
+      }
+    },
+    {
+      "name": "04. GET Detail Membership (Before Payment - pending)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Membership is pending before payment', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('pending');",
+              "    pm.expect(json.start_date).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/memberships/{{membership_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "memberships", "{{membership_id}}"]
+        }
+      }
+    },
+    {
+      "name": "05. POST Buat Transaksi Midtrans Snap (Sandbox)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns Snap token, sandbox redirect_url, and saves order_id', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.gross_amount).to.eql(20000);",
+              "    pm.expect(json.snap_token).to.be.a('string').and.not.empty;",
+              "    pm.expect(json.redirect_url).to.include('sandbox.midtrans.com');",
+              "    pm.collectionVariables.set('order_id', json.order_id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/memberships/{{membership_id}}/snap",
+          "host": ["{{base_url}}"],
+          "path": ["api", "memberships", "{{membership_id}}", "snap"]
+        }
+      }
+    },
+    {
+      "name": "06. Webhook Midtrans - Signature Tidak Valid (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 403', () => pm.response.to.have.status(403));",
+              "pm.test('Invalid signature is rejected', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.message).to.eql('Invalid signature');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"20000.00\",\n  \"transaction_status\": \"settlement\",\n  \"fraud_status\": \"accept\",\n  \"signature_key\": \"invalid-signature-test\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/webhooks/midtrans",
+          "host": ["{{base_url}}"],
+          "path": ["api", "webhooks", "midtrans"]
+        }
+      }
+    },
+    {
+      "name": "07. Webhook Midtrans - Pembayaran Sukses (settlement -> active)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Membership activated with start_date and end_date', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.idempotent).to.eql(false);",
+              "    pm.expect(json.membership.status).to.eql('active');",
+              "    pm.expect(json.membership.start_date).to.be.a('string').and.not.empty;",
+              "    pm.expect(json.membership.end_date).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"20000.00\",\n  \"transaction_status\": \"settlement\",\n  \"fraud_status\": \"accept\",\n  \"signature_key\": \"{{webhook_signature_valid}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/webhooks/midtrans",
+          "host": ["{{base_url}}"],
+          "path": ["api", "webhooks", "midtrans"]
+        }
+      }
+    },
+    {
+      "name": "08. Webhook Midtrans - Replay Notifikasi Sukses (Idempotent)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Duplicate settlement notification is idempotent', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.idempotent).to.eql(true);",
+              "    pm.expect(json.membership.status).to.eql('active');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"20000.00\",\n  \"transaction_status\": \"settlement\",\n  \"fraud_status\": \"accept\",\n  \"signature_key\": \"{{webhook_signature_valid}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/webhooks/midtrans",
+          "host": ["{{base_url}}"],
+          "path": ["api", "webhooks", "midtrans"]
+        }
+      }
+    },
+    {
+      "name": "09. Webhook Midtrans - order_id Tidak Ditemukan (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Unknown order_id returns Order not found', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.message).to.eql('Order not found');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": \"MEM-99999-0000000000\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"20000.00\",\n  \"transaction_status\": \"settlement\",\n  \"fraud_status\": \"accept\",\n  \"signature_key\": \"{{webhook_signature_unknown}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/webhooks/midtrans",
+          "host": ["{{base_url}}"],
+          "path": ["api", "webhooks", "midtrans"]
+        }
+      }
+    },
+    {
+      "name": "10. GET Detail Membership (After Payment - active)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Membership is active after webhook processing', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.status).to.eql('active');",
+              "    pm.expect(json.start_date).to.be.a('string').and.not.empty;",
+              "    pm.expect(json.end_date).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{base_url}}/api/memberships/{{membership_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["api", "memberships", "{{membership_id}}"]
+        }
+      }
+    },
+    {
+      "name": "11. GraphQL Query Mahasiswa dan Membership",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns mahasiswa with nested memberships and plan', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json).to.not.have.property('errors');",
+              "    pm.expect(json.data.membershipPlans).to.be.an('array').with.lengthOf.at.least(2);",
+              "    pm.expect(json.data.mahasiswa.memberships[0].status).to.eql('active');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "body": {
+          "mode": "graphql",
+          "graphql": {
+            "query": "query MahasiswaDanMembership($id: ID!) {\n  membershipPlans {\n    id\n    nama\n    harga\n    durasi_hari\n  }\n  mahasiswa(id: $id) {\n    id\n    nim\n    nama\n    memberships {\n      id\n      status\n      order_id\n      start_date\n      end_date\n      plan {\n        nama\n        harga\n      }\n    }\n  }\n}",
+            "variables": "{ \"id\": 1 }"
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": ["{{base_url}}"],
+          "path": ["graphql"]
+        }
+      }
+    }
+  ]
+}
